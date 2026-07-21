@@ -1,0 +1,537 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>MLOps FDP Quiz — Production AI Deployment, Automation & Monitoring</title>
+<style>
+  :root{
+    --slate:#0B1220;
+    --slate2:#141E30;
+    --panel:#182236;
+    --panel-border:#2A3854;
+    --cyan:#22D3EE;
+    --cyan-dim:#0E7490;
+    --amber:#F5A524;
+    --green:#34D399;
+    --red:#FB7185;
+    --ink:#E7EDF7;
+    --muted:#8C9BB8;
+    --mono: "SFMono-Regular", Consolas, "Liberation Mono", Menlo, monospace;
+    --serif: Cambria, Georgia, "Times New Roman", serif;
+    --sans: -apple-system, "Segoe UI", Helvetica, Arial, sans-serif;
+  }
+  *{box-sizing:border-box;}
+  body{
+    margin:0; min-height:100vh;
+    background:
+      radial-gradient(1100px 600px at 85% -10%, #16324a 0%, transparent 60%),
+      radial-gradient(900px 500px at -10% 110%, #123449 0%, transparent 55%),
+      var(--slate);
+    color:var(--ink); font-family:var(--sans); line-height:1.5;
+  }
+  .wrap{max-width:920px; margin:0 auto; padding:28px 20px 80px;}
+
+  /* ---- header ---- */
+  header{margin-bottom:22px;}
+  .eyebrow{
+    font-family:var(--mono); font-size:12px; letter-spacing:.14em; color:var(--cyan);
+    text-transform:uppercase; margin:0 0 8px;
+  }
+  h1{
+    font-family:var(--serif); font-size:clamp(24px,4vw,34px); margin:0 0 6px; color:#fff;
+    font-weight:700; letter-spacing:.2px;
+  }
+  .sub{color:var(--muted); margin:0; font-size:15px;}
+
+  /* ---- pipeline tracker (signature element) ---- */
+  .pipeline{
+    display:grid; grid-template-columns:repeat(4,1fr); gap:8px; margin:22px 0 6px;
+  }
+  .stage{
+    background:var(--panel); border:1px solid var(--panel-border); border-radius:10px;
+    padding:10px 12px; position:relative; overflow:hidden;
+  }
+  .stage .tag{
+    font-family:var(--mono); font-size:10px; letter-spacing:.08em; color:var(--muted);
+    text-transform:uppercase; display:flex; align-items:center; gap:6px;
+  }
+  .stage .name{font-size:13px; font-weight:600; margin-top:3px; color:var(--ink);}
+  .stage .bar{height:4px; background:#0d1626; border-radius:3px; margin-top:9px; overflow:hidden;}
+  .stage .fill{height:100%; width:0%; background:linear-gradient(90deg,var(--cyan-dim),var(--cyan)); transition:width .4s ease;}
+  .stage.active{border-color:var(--cyan); box-shadow:0 0 0 1px rgba(34,211,238,.25), 0 0 22px rgba(34,211,238,.12);}
+  .stage.done .fill{background:linear-gradient(90deg,#0f9d70,var(--green));}
+  .stage.done .tag::before{content:"\2713"; color:var(--green); font-weight:700;}
+  .stage:not(.done):not(.active) .tag::before{content:"\25CB"; color:var(--muted);}
+  .stage.active .tag::before{content:"\25CF"; color:var(--cyan);}
+
+  /* ---- status row: progress + live score ---- */
+  .statusrow{
+    display:flex; justify-content:space-between; align-items:center;
+    margin:18px 0 20px; font-family:var(--mono); font-size:12.5px; color:var(--muted);
+  }
+  .statusrow .metric{color:var(--ink);}
+  .statusrow .metric b{color:var(--cyan); font-size:15px;}
+  .progress-outer{flex:1; height:6px; background:var(--panel); border-radius:4px; margin:0 18px; overflow:hidden; border:1px solid var(--panel-border);}
+  .progress-inner{height:100%; width:0%; background:linear-gradient(90deg,var(--cyan-dim),var(--cyan)); transition:width .3s ease;}
+
+  /* ---- card ---- */
+  .card{
+    background:var(--panel); border:1px solid var(--panel-border); border-radius:14px;
+    padding:26px 26px 22px; box-shadow:0 10px 30px rgba(0,0,0,.25);
+  }
+  .qmeta{
+    display:flex; justify-content:space-between; align-items:center; margin-bottom:14px;
+  }
+  .qsession{
+    font-family:var(--mono); font-size:11px; letter-spacing:.08em; text-transform:uppercase;
+    color:var(--amber); background:rgba(245,165,36,.1); border:1px solid rgba(245,165,36,.35);
+    padding:3px 9px; border-radius:20px;
+  }
+  .qnum{font-family:var(--mono); font-size:12px; color:var(--muted);}
+  .qtext{font-size:19px; line-height:1.45; margin:0 0 20px; color:#fff; font-weight:600;}
+
+  .options{display:flex; flex-direction:column; gap:10px;}
+  .opt{
+    display:flex; align-items:flex-start; gap:12px; text-align:left;
+    background:#101a2c; border:1px solid var(--panel-border); border-radius:10px;
+    padding:13px 15px; cursor:pointer; color:var(--ink); font-size:14.5px;
+    transition:border-color .15s, background .15s, transform .1s;
+    font-family:var(--sans);
+  }
+  .opt:hover{border-color:var(--cyan-dim); background:#0f1c30;}
+  .opt:focus-visible{outline:2px solid var(--cyan); outline-offset:2px;}
+  .opt .k{
+    font-family:var(--mono); font-size:12px; color:var(--muted); border:1px solid var(--panel-border);
+    border-radius:5px; width:20px; height:20px; display:flex; align-items:center; justify-content:center;
+    flex:none; margin-top:1px;
+  }
+  .opt.correct{border-color:var(--green); background:rgba(52,211,153,.08);}
+  .opt.correct .k{border-color:var(--green); color:var(--green);}
+  .opt.wrong{border-color:var(--red); background:rgba(251,113,133,.08);}
+  .opt.wrong .k{border-color:var(--red); color:var(--red);}
+  .opt.disabled{cursor:default;}
+  .opt.disabled:hover{background:#101a2c; border-color:var(--panel-border);}
+  .opt.correct:hover{background:rgba(52,211,153,.08); border-color:var(--green);}
+  .opt.wrong:hover{background:rgba(251,113,133,.08); border-color:var(--red);}
+
+  .feedback{
+    margin-top:18px; padding:14px 16px; border-radius:10px; font-size:14px; display:none;
+    border:1px solid var(--panel-border); background:#101a2c;
+  }
+  .feedback.show{display:block;}
+  .feedback .verdict{font-weight:700; margin-bottom:5px; font-family:var(--mono); font-size:12.5px; letter-spacing:.04em; text-transform:uppercase;}
+  .feedback.correct .verdict{color:var(--green);}
+  .feedback.wrong .verdict{color:var(--red);}
+  .feedback p{margin:0; color:var(--ink); line-height:1.55;}
+
+  .actions{display:flex; justify-content:flex-end; margin-top:22px;}
+  button.primary{
+    font-family:var(--sans); font-weight:600; font-size:14.5px; color:#04141c;
+    background:linear-gradient(180deg,var(--cyan),var(--cyan-dim)); border:none; border-radius:9px;
+    padding:11px 22px; cursor:pointer; transition:transform .1s, filter .15s;
+  }
+  button.primary:hover{filter:brightness(1.08);}
+  button.primary:active{transform:translateY(1px);}
+  button.primary:disabled{opacity:.35; cursor:not-allowed;}
+  button.primary:focus-visible{outline:2px solid #fff; outline-offset:2px;}
+
+  .hint{font-family:var(--mono); font-size:11.5px; color:var(--muted); margin-top:12px;}
+
+  /* ---- start / results screens ---- */
+  .center-card{text-align:center; padding:44px 30px;}
+  .center-card h2{font-family:var(--serif); font-size:26px; margin:0 0 12px; color:#fff;}
+  .center-card p{color:var(--muted); max-width:560px; margin:0 auto 22px;}
+  .startbtn{margin-top:6px;}
+
+  .scoreboard{display:grid; grid-template-columns:repeat(4,1fr); gap:10px; margin:26px 0;}
+  .scoretile{background:#101a2c; border:1px solid var(--panel-border); border-radius:10px; padding:14px 10px;}
+  .scoretile .n{font-family:var(--mono); font-size:22px; color:var(--cyan); font-weight:700;}
+  .scoretile .l{font-size:11px; color:var(--muted); margin-top:4px; text-transform:uppercase; letter-spacing:.05em;}
+
+  .bignum{font-family:var(--serif); font-size:64px; font-weight:700; color:#fff; margin:8px 0 0;}
+  .bignum span{font-size:28px; color:var(--muted); font-family:var(--sans); font-weight:400;}
+  .grade{font-family:var(--mono); font-size:13px; letter-spacing:.06em; text-transform:uppercase; margin-top:6px;}
+  .grade.pass{color:var(--green);}
+  .grade.warn{color:var(--amber);}
+  .grade.fail{color:var(--red);}
+
+  footer{text-align:center; margin-top:30px; color:var(--muted); font-family:var(--mono); font-size:11.5px;}
+
+  @media (max-width:640px){
+    .pipeline{grid-template-columns:repeat(2,1fr);}
+    .scoreboard{grid-template-columns:repeat(2,1fr);}
+    .card{padding:20px 18px;}
+    .qtext{font-size:17px;}
+  }
+  @media (prefers-reduced-motion: reduce){
+    *{transition:none !important;}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header>
+    <p class="eyebrow">MLOps Faculty Development Programme &middot; Self-Assessment</p>
+    <h1>Production AI Deployment, Automation &amp; Continuous Monitoring</h1>
+    <p class="sub">50 questions across all four sessions. Answer, get instant feedback with an explanation, and track your score as you go.</p>
+  </header>
+
+  <div class="pipeline" id="pipeline"></div>
+
+  <div class="statusrow" id="statusrow" style="display:none;">
+    <span id="qcounter">Question 1 / 50</span>
+    <div class="progress-outer"><div class="progress-inner" id="progressInner"></div></div>
+    <span class="metric">Model Accuracy: <b id="liveScore">0%</b></span>
+  </div>
+
+  <div id="app"></div>
+
+  <footer>Dr. Hanumanth Sastry Sistla &middot; Professor, CSE (AIML), Dayananda Sagar University &middot; MLOps FDP</footer>
+</div>
+
+<script>
+const SESSIONS = [
+  { key:1, label:"S1 \u00B7 CI/CD & Testing" },
+  { key:2, label:"S2 \u00B7 Deployment & Serving" },
+  { key:3, label:"S3 \u00B7 Observability & Governance" },
+  { key:4, label:"Practical \u00B7 Hands-On" },
+];
+
+const QUESTIONS = [
+// ---------------- SESSION 1: CI/CD Pipelines for Intelligent Systems (Q1-13) ----------------
+{s:1,q:"Testing an ML system is different from testing standard software mainly because you must also validate:",
+ o:["The programming language used","Data correctness and model quality, not just code logic","The size of the git repository","The number of contributors to the codebase"],
+ c:1, e:"ML systems can fail even with perfect code — through bad input data or a decayed model — so testing must cover code, data, and model quality together."},
+{s:1,q:"In the FDP's 'three pillars' of ML testing, which of these is NOT one of them?",
+ o:["Data validation (schema checks)","Model performance (accuracy thresholds)","Inference speed (latency tests)","UI colour-contrast testing"],
+ c:3, e:"The three pillars covered are data validation, model performance, and inference latency — UI styling isn't part of ML-specific testing."},
+{s:1,q:"What does a schema validation check (e.g. with pandera) primarily protect against?",
+ o:["Slow model training","Incoming data with wrong types, missing columns, or out-of-range values","Poor UI design","Insufficient GPU memory"],
+ c:1, e:"Schema validation catches malformed or unexpected data — wrong types, missing fields, out-of-range values — before it reaches the model."},
+{s:1,q:"A 'model performance test' in CI typically asserts that:",
+ o:["The model file size is under 1GB","Accuracy/AUC on a validation set meets or exceeds a minimum threshold","The model was trained on a Tuesday","The code has no comments"],
+ c:1, e:"Performance gates check that a metric like accuracy or AUC clears a pre-agreed quality bar before the model can be promoted."},
+{s:1,q:"Why is a latency test included in an ML CI pipeline?",
+ o:["To measure how long developers take to write code","To ensure inference time stays within the service's SLA","To check internet bandwidth","To test database backup speed"],
+ c:1, e:"A highly accurate model that responds too slowly may be unusable in production, so CI checks inference speed against the agreed SLA."},
+{s:1,q:"What best describes 'Continuous Training (CT)' as introduced in Session 1?",
+ o:["Continuously training new hires on Git commands","A pipeline stage that automatically retrains the model on new data, not just redeploys code","Running the same test suite repeatedly","Training the model only once a year"],
+ c:1, e:"CT extends CI/CD so the pipeline doesn't just deploy code — it deploys new data to retrain the model, keeping it current."},
+{s:1,q:"In a standard CI/CD flow (Commit \u2192 Build \u2192 Test \u2192 Deploy), what changes for an ML project's 'Test' stage?",
+ o:["Nothing changes at all","It now also includes data schema checks and model quality gates","It is removed entirely","It only tests the deployment server's uptime"],
+ c:1, e:"For ML, the Test stage expands to include data validation and model-quality gates alongside standard code tests."},
+{s:1,q:"Why should a model quality gate be a hard CI failure rather than just a warning?",
+ o:["Warnings use less disk space","Teams tend to ignore warnings under deadline pressure, letting bad models slip through","Hard failures are required by GitHub","Warnings can't be logged"],
+ c:1, e:"A gate that can be ignored eventually will be — making it a hard failure ensures a substandard model can't be merged or promoted."},
+{s:1,q:"What is a 'canary deployment'?",
+ o:["Deploying to 100% of traffic immediately","Routing a small percentage of live traffic to a new model version and expanding gradually","Running two full production environments forever","Only deploying at night"],
+ c:1, e:"Canary deployment starts with a small traffic slice to the new version, expanding as confidence grows from live metrics."},
+{s:1,q:"What distinguishes 'shadow mode' deployment from canary deployment?",
+ o:["Shadow mode never runs in production","In shadow mode the new model's predictions are only logged, never shown to real users","Shadow mode requires no compute resources","They are exactly the same thing"],
+ c:1, e:"In shadow mode, the candidate model scores live traffic in parallel, but its output is never served to users — it's a zero-risk validation step."},
+{s:1,q:"Why is a fixed, untouched validation set important across model versions?",
+ o:["It saves storage space","It keeps quality comparisons between model versions meaningful over time","It speeds up training","It is required by Python syntax"],
+ c:1, e:"If the validation set keeps changing, you can't fairly compare whether a new model is actually better than the last one."},
+{s:1,q:"In the pytest example `assert accuracy_score(y_val, preds) >= MIN_ACCURACY`, what happens if the candidate model scores below MIN_ACCURACY?",
+ o:["The test passes anyway","The CI build fails, blocking promotion of the model","The model is automatically retrained","Nothing — assertions are ignored in pytest"],
+ c:1, e:"A failed assertion in pytest fails the test, which fails the CI build — exactly the intended quality gate behaviour."},
+{s:1,q:"Which of these is a genuine ML pipeline anti-pattern discussed in Session 1?",
+ o:["Automating the test suite","Relying only on manual retraining, letting the model quietly decay between refreshes","Logging every pipeline run","Keeping an instant rollback path"],
+ c:1, e:"Manual-only retraining means the model can silently decay in production between refresh cycles — CT automates this instead."},
+
+// ---------------- SESSION 2: Deployment Architectures & Model Serving (Q14-25) ----------------
+{s:2,q:"Batch inference is still heavily used in which of these settings, per the session?",
+ o:["Only in academic research","Banking and retail, e.g. nightly risk scoring or demand forecasting","Only in mobile gaming","Never — it has been fully replaced by real-time serving"],
+ c:1, e:"Batch inference remains common where decisions don't need to be instant — nightly credit-risk scoring, daily demand forecasting, etc."},
+{s:2,q:"Per the session's example, what latency SLA does a financial fraud-detection model typically need?",
+ o:["Under 100 milliseconds","About 5 minutes","About 1 hour","Exactly 24 hours"],
+ c:0, e:"A card-swipe fraud model must respond in under 100ms since the transaction can't complete until a decision is made."},
+{s:2,q:"Which serving mode best fits continuous, event-driven scoring (e.g. via Kafka), where no client waits synchronously?",
+ o:["Batch inference","Real-time REST serving","Streaming inference","Manual inference"],
+ c:2, e:"Streaming inference scores events continuously as they arrive on a stream, publishing results asynchronously rather than waiting on a client."},
+{s:2,q:"In the FastAPI code example, what library validates the incoming JSON request shape automatically?",
+ o:["NumPy","Pydantic","Matplotlib","Scikit-learn"],
+ c:1, e:"Pydantic's BaseModel defines and enforces the expected request schema, rejecting malformed payloads before they reach the model."},
+{s:2,q:"Which of these is a valid technique to reduce inference latency, per the session?",
+ o:["Quantizing the model (e.g. FP32 \u2192 INT8)","Increasing the model's file size","Removing all input validation","Disabling caching entirely"],
+ c:0, e:"Quantization reduces model precision for faster inference with minimal accuracy loss — one of several latency-reduction techniques covered."},
+{s:2,q:"What is a key trade-off of using a managed cloud endpoint (e.g. Vertex AI, SageMaker) vs. a self-managed container?",
+ o:["Managed endpoints require you to write your own autoscaler","Managed endpoints trade some control for faster setup and less operational burden","Self-managed containers are always cheaper","There is no difference"],
+ c:1, e:"Managed endpoints let the cloud provider handle scaling and patching, at the cost of less control over the exact serving stack."},
+{s:2,q:"What defines a 'Blue-Green' deployment pattern?",
+ o:["Two full environments run side by side; traffic switches all at once with instant rollback","Traffic is split randomly and never fully switched","Only the 'Green' environment is ever tested","It requires no infrastructure duplication"],
+ c:0, e:"Blue-Green keeps old (Blue) and new (Green) running simultaneously, enabling an instant full switch and an equally instant rollback."},
+{s:2,q:"Why might you choose 'Shadow Mode' before a canary rollout for a regulated, high-stakes model?",
+ o:["Shadow mode is faster to set up than canary","It validates real-world behaviour with zero user-facing risk before any traffic is switched","Shadow mode doesn't require any monitoring","Regulations require skipping canary entirely"],
+ c:1, e:"Shadow mode lets you compare the candidate model's behaviour on live traffic without exposing any user to its decisions — ideal before higher-risk rollout stages."},
+{s:2,q:"What primarily determines whether a use case needs real-time serving instead of batch?",
+ o:["The programming language used to build the model","How quickly a decision is actually needed by the business (the SLA)","The size of the training dataset","Whether the model is a neural network"],
+ c:1, e:"The right serving mode is decided by the business SLA — a decision needed in milliseconds needs real-time; one needed next-day can be batch."},
+{s:2,q:"Which of these is good practice for API payload design, per the session?",
+ o:["Send entire database rows regardless of relevance","Keep payloads minimal and version the API (e.g. /v1/predict)","Never validate incoming request shape","Avoid versioning APIs to keep things simple"],
+ c:1, e:"Lean, versioned payloads reduce overhead and let model/API updates evolve without silently breaking client integrations."},
+{s:2,q:"What is a recommended decision path for rolling out a retrained credit-risk model?",
+ o:["Deploy directly to 100% of traffic with no testing","Shadow mode \u2192 canary \u2192 full rollout","Skip testing since the old model already worked","Only test on a developer's laptop"],
+ c:1, e:"For regulated, high-stakes models, layered validation (shadow, then canary, then full) reduces risk at each stage before full exposure."},
+{s:2,q:"A recommendation system with a ~2 second acceptable response time, compared to a fraud model needing <100ms, illustrates that:",
+ o:["All models need the exact same SLA","Latency SLAs are use-case specific, not universal","2 seconds is always too slow for production","Recommendation systems don't need any latency budget"],
+ c:1, e:"The session explicitly contrasts these two SLAs to show that the 'right' latency target depends entirely on the business context."},
+
+// ---------------- SESSION 3: Observability, Drift Detection, and AI Governance (Q26-38) ----------------
+{s:3,q:"What is 'data drift'?",
+ o:["A change in the underlying relationship between input and output","A change in the input data's distribution (e.g. new transaction patterns)","A bug in the deployment pipeline","A decrease in server uptime"],
+ c:1, e:"Data drift refers to the input feature distribution changing — e.g. a new customer segment with different spending patterns."},
+{s:3,q:"What is 'concept drift'?",
+ o:["A change in server hardware","A change in the underlying relationship between input and output","A change in the company's logo","A change in the programming language"],
+ c:1, e:"Concept drift means the mapping the model learned no longer holds — the same inputs now imply a different outcome."},
+{s:3,q:"Which of these is the session's example of concept drift?",
+ o:["A new merchant category appearing in transactions","Post-COVID changes in spending behaviour changing what 'normal' looks like","A server running out of disk space","A typo in a column name"],
+ c:1, e:"Post-COVID spending behaviour is the session's concept-drift example — the same customer profile now implies different typical spending."},
+{s:3,q:"Which statistical test is commonly used to compare a live feature distribution against a training reference distribution?",
+ o:["Kolmogorov-Smirnov (KS) test","A spell-checker","A linear regression fit","HTTP status code check"],
+ c:0, e:"The KS-test compares two distributions and flags a statistically significant difference in shape — a standard drift-detection tool."},
+{s:3,q:"What does PSI stand for, and what threshold commonly signals meaningful drift?",
+ o:["Population Stability Index; PSI > 0.2 typically signals drift","Processor Speed Index; PSI > 100 signals drift","Prediction Score Interval; PSI > 1.0 signals drift","Python Style Index; not related to drift"],
+ c:0, e:"PSI (Population Stability Index) is a widely used banking-industry drift metric; PSI above 0.2 is a common rule-of-thumb alert threshold."},
+{s:3,q:"Which four areas make up the monitoring pillars discussed in Session 3?",
+ o:["Data quality, model performance, business KPIs, infrastructure","Marketing, sales, HR, finance","Font choice, colour palette, layout, animation","Git branches, commits, merges, tags"],
+ c:0, e:"A healthy monitoring setup watches data quality, model performance, business KPIs, and infrastructure metrics together."},
+{s:3,q:"What is the purpose of a 'model card' in AI governance?",
+ o:["A physical ID badge for data scientists","Standard documentation covering a model's purpose, training data, performance, and limitations","A credit card used to pay for cloud compute","A card game played during team retrospectives"],
+ c:1, e:"A model card documents what a model does, what it was trained on, how it performs, and where it shouldn't be used — key for accountability."},
+{s:3,q:"What is an 'audit trail' used for in AI governance?",
+ o:["Tracking what data, model version, and test results led to a deployment decision","Tracking employee attendance","Recording customer complaints only","Storing marketing campaign metrics"],
+ c:0, e:"Audit trails provide full lineage — what data and model version were used and what tests passed — supporting accountability and compliance."},
+{s:3,q:"Which technique helps explain individual model predictions to regulators or users?",
+ o:["SHAP / LIME explainability methods","Increasing the learning rate","Deleting the training logs","Disabling the model's API"],
+ c:0, e:"SHAP and LIME are common explainability tools that attribute a prediction to specific input features."},
+{s:3,q:"What is 'data poisoning' as an AI security threat?",
+ o:["A model being too slow to serve","Malicious data being injected into the training set to corrupt the model","A server certificate expiring","A user submitting too many requests"],
+ c:1, e:"Data poisoning corrupts a model's learned behaviour by injecting malicious data into what it's trained on."},
+{s:3,q:"What is 'model extraction' (or model theft)?",
+ o:["Deleting a model file by accident","An attacker reconstructing a model's behaviour through repeated queries","Exporting a model to ONNX format","Training two models at once"],
+ c:1, e:"Model extraction involves an attacker probing a served model with many queries to reconstruct its decision behaviour."},
+{s:3,q:"From a governance perspective, why is Shadow Mode often the safest first validation step?",
+ o:["It requires no logging at all","It proves the model works on real traffic before any user is exposed to its decisions","It skips the need for a model card","It is the fastest way to reach 100% traffic"],
+ c:1, e:"Shadow mode validates against real, current production traffic with zero user-facing risk — directly answering governance's core question of proven safety before exposure."},
+{s:3,q:"Why is alert threshold tuning important in a monitoring system?",
+ o:["Poorly tuned thresholds cause alert fatigue, so real alerts get ignored","Thresholds have no effect on monitoring outcomes","Alerts should never have thresholds","Tuning thresholds is only relevant for UI colours"],
+ c:0, e:"If thresholds are too sensitive or too loose, real signal gets buried in noise (or missed entirely) — good tuning keeps alerts actionable."},
+
+// ---------------- PRACTICAL SESSION: Hands-On MLOps for Fintech Fraud Detection (Q39-50) ----------------
+{s:4,q:"Which scikit-learn function was used to generate the synthetic fraud dataset in the practical session?",
+ o:["make_classification","train_test_split only","load_iris","GridSearchCV"],
+ c:0, e:"make_classification quickly generates a labelled, imbalanced synthetic dataset — ideal for a live fraud-detection demo."},
+{s:4,q:"What model algorithm was used as the baseline fraud classifier in the hands-on demo?",
+ o:["Linear Regression","RandomForestClassifier","K-Means Clustering","A hand-written rule engine"],
+ c:1, e:"A RandomForestClassifier from scikit-learn was trained as the baseline model in train_model.py."},
+{s:4,q:"What file was saved alongside the trained model to serve as the drift-detection reference?",
+ o:["reference_data.csv (the training feature distribution)","A screenshot of the terminal","The Python interpreter version","A copy of app.py"],
+ c:0, e:"reference_data.csv captures the training distribution that monitor.py later compares all live traffic against."},
+{s:4,q:"Which web framework served the fraud model as a live REST endpoint in the demo?",
+ o:["Django","FastAPI","Flask-less raw sockets","Streamlit"],
+ c:1, e:"FastAPI (with Pydantic validation) was used to expose the /predict endpoint in app.py."},
+{s:4,q:"Which command was used to actually run the FastAPI server in the live demo?",
+ o:["python app.py --serve","uvicorn app:app --reload --port 8000","npm start","docker run app"],
+ c:1, e:"Uvicorn is the ASGI server used to run the FastAPI app; --reload is handy for live demo iteration."},
+{s:4,q:"In the drift-simulation script, which two features were deliberately shifted to simulate a real-world drift event?",
+ o:["hour_of_day and account_age_days","txn_velocity and amount","merchant_category and location_risk","None — no features were changed"],
+ c:1, e:"simulate_drift.py multiplies txn_velocity by 3.5x and amount by 2x to mimic a sudden real-world behavioural shift."},
+{s:4,q:"What did monitor.py use to detect drift on each feature between reference and live data?",
+ o:["A manual visual guess only","KS-test p-values and PSI scores","Counting the number of rows","Checking file modification timestamps"],
+ c:1, e:"monitor.py computes a KS-test p-value and a PSI score per feature, flagging drift when p < 0.05 or PSI > 0.2."},
+{s:4,q:"What is the correct order of steps in the live demo run-of-show?",
+ o:["Detect drift \u2192 train model \u2192 generate data \u2192 serve API","Generate data \u2192 train model \u2192 serve API \u2192 simulate traffic \u2192 simulate drift \u2192 monitor","Serve API \u2192 generate data \u2192 monitor \u2192 train model","Monitor \u2192 simulate drift \u2192 train model \u2192 generate data"],
+ c:1, e:"The demo flows from data generation through training, serving, normal traffic, drifted traffic, and finally drift detection — mirroring a real MLOps lifecycle."},
+{s:4,q:"Why use shadow mode before canary when responding to a confirmed drift event?",
+ o:["Shadow mode is required by Python syntax","It validates the retrained candidate against real traffic with zero user-facing risk first","Canary mode doesn't exist in practice","Shadow mode is slower and therefore safer by default"],
+ c:1, e:"Shadow mode proves the candidate behaves well on live data before any real user is exposed, reducing risk before the canary stage."},
+{s:4,q:"What is the purpose of the /health endpoint pattern in a served model API?",
+ o:["To serve model predictions faster","To give monitoring systems a simple way to check the service is running","To store the training dataset","To replace the /predict endpoint entirely"],
+ c:1, e:"A /health endpoint gives load balancers and monitoring tools a lightweight way to confirm the service is up, separate from prediction logic."},
+{s:4,q:"What overarching theme does the practical session demonstrate by connecting Sessions 1, 2, and 3?",
+ o:["Each session is entirely unrelated to the others","MLOps is one coherent lifecycle: build/test, serve, and monitor/govern together, not four separate topics","Only Session 3 matters in production","Testing and monitoring are optional extras"],
+ c:1, e:"The hands-on demo shows CI/CD quality gates, deployment/serving patterns, and drift monitoring all operating together on one live system."},
+{s:4,q:"Why is a fixed reference dataset (not a constantly updating one) important for the monitor.py drift comparison?",
+ o:["It has no importance at all","Comparing live data to a stable, known-good baseline is what makes a drift score meaningful","It saves disk space only","It is required to run FastAPI"],
+ c:1, e:"Just as Session 1 emphasised a fixed validation set for fair model comparisons, drift detection needs a stable baseline to measure meaningful change against."},
+];
+
+// ---- state ----
+let current = 0;
+let score = 0;
+let answered = new Array(QUESTIONS.length).fill(null);
+let started = false;
+
+const app = document.getElementById('app');
+const pipelineEl = document.getElementById('pipeline');
+const statusrow = document.getElementById('statusrow');
+const qcounter = document.getElementById('qcounter');
+const progressInner = document.getElementById('progressInner');
+const liveScoreEl = document.getElementById('liveScore');
+
+function sessionRange(key){
+  const idxs = QUESTIONS.map((q,i)=>q.s===key?i:-1).filter(i=>i>=0);
+  return {start: idxs[0], end: idxs[idxs.length-1]};
+}
+
+function renderPipeline(){
+  pipelineEl.innerHTML = '';
+  SESSIONS.forEach(sess=>{
+    const range = sessionRange(sess.key);
+    const total = range.end - range.start + 1;
+    const answeredInRange = answered.slice(range.start, range.end+1).filter(a=>a!==null).length;
+    const pct = started ? Math.round((answeredInRange/total)*100) : 0;
+    const isActive = started && current>=range.start && current<=range.end;
+    const isDone = answeredInRange === total && total>0;
+
+    const div = document.createElement('div');
+    div.className = 'stage' + (isActive?' active':'') + (isDone?' done':'');
+    div.innerHTML = `
+      <div class="tag">Stage ${sess.key}</div>
+      <div class="name">${sess.label}</div>
+      <div class="bar"><div class="fill" style="width:${pct}%"></div></div>
+    `;
+    pipelineEl.appendChild(div);
+  });
+}
+
+function renderStart(){
+  started = false;
+  statusrow.style.display = 'none';
+  renderPipeline();
+  app.innerHTML = `
+    <div class="card center-card">
+      <h2>Ready to test what you covered across all four sessions?</h2>
+      <p>50 questions spanning CI/CD &amp; automated testing, deployment architectures &amp; serving, observability &amp; governance, and the hands-on fraud-detection practical. Each answer gets instant feedback with a short explanation.</p>
+      <button class="primary startbtn" id="startBtn">Start Quiz</button>
+      <p class="hint">Tip: use number keys 1&ndash;4 to select an option, Enter to move to the next question.</p>
+    </div>
+  `;
+  document.getElementById('startBtn').addEventListener('click', ()=>{
+    started = true;
+    current = 0;
+    renderQuestion();
+  });
+}
+
+function renderQuestion(){
+  statusrow.style.display = 'flex';
+  const q = QUESTIONS[current];
+  const sessLabel = SESSIONS.find(s=>s.key===q.s).label;
+  qcounter.textContent = `Question ${current+1} / ${QUESTIONS.length}`;
+  progressInner.style.width = `${Math.round((current)/QUESTIONS.length*100)}%`;
+  liveScoreEl.textContent = `${Math.round((score/Math.max(1,answered.filter(a=>a!==null).length || 1))*100)}%`;
+
+  const priorAnswer = answered[current];
+
+  const optionsHtml = q.o.map((opt,i)=>{
+    let cls = 'opt';
+    if(priorAnswer!==null){
+      cls += ' disabled';
+      if(i===q.c) cls += ' correct';
+      else if(i===priorAnswer) cls += ' wrong';
+    }
+    return `<button class="${cls}" data-i="${i}" ${priorAnswer!==null?'disabled':''}>
+      <span class="k">${i+1}</span><span>${opt}</span>
+    </button>`;
+  }).join('');
+
+  app.innerHTML = `
+    <div class="card">
+      <div class="qmeta">
+        <span class="qsession">${sessLabel}</span>
+        <span class="qnum">Q${current+1}</span>
+      </div>
+      <p class="qtext">${q.q}</p>
+      <div class="options">${optionsHtml}</div>
+      <div class="feedback ${priorAnswer!==null ? (priorAnswer===q.c?'correct show':'wrong show') : ''}" id="feedback">
+        <div class="verdict">${priorAnswer!==null ? (priorAnswer===q.c?'Correct':'Not quite') : ''}</div>
+        <p>${priorAnswer!==null ? q.e : ''}</p>
+      </div>
+      <div class="actions">
+        <button class="primary" id="nextBtn" ${priorAnswer===null?'disabled':''}>${current===QUESTIONS.length-1?'See Results':'Next Question'}</button>
+      </div>
+      <p class="hint">1&ndash;4 to answer &middot; Enter for next</p>
+    </div>
+  `;
+  renderPipeline();
+
+  document.querySelectorAll('.opt').forEach(btn=>{
+    btn.addEventListener('click', ()=>selectOption(parseInt(btn.dataset.i,10)));
+  });
+  const nextBtn = document.getElementById('nextBtn');
+  nextBtn.addEventListener('click', goNext);
+}
+
+function selectOption(i){
+  if(answered[current]!==null) return;
+  answered[current] = i;
+  if(i === QUESTIONS[current].c) score++;
+  renderQuestion();
+}
+
+function goNext(){
+  if(answered[current]===null) return;
+  if(current < QUESTIONS.length-1){
+    current++;
+    renderQuestion();
+  } else {
+    renderResults();
+  }
+}
+
+function renderResults(){
+  statusrow.style.display = 'none';
+  const total = QUESTIONS.length;
+  const pct = Math.round((score/total)*100);
+  let gradeClass = 'fail', gradeText = 'Needs another pass';
+  if(pct>=85){ gradeClass='pass'; gradeText='Excellent — production ready'; }
+  else if(pct>=65){ gradeClass='warn'; gradeText='Solid — a few gaps to revisit'; }
+
+  const bySession = SESSIONS.map(sess=>{
+    const range = sessionRange(sess.key);
+    let correct=0, tot=0;
+    for(let i=range.start;i<=range.end;i++){ tot++; if(answered[i]===QUESTIONS[i].c) correct++; }
+    return {label:sess.label, correct, tot};
+  });
+
+  app.innerHTML = `
+    <div class="card center-card">
+      <p class="eyebrow" style="text-align:center;">Quiz Complete</p>
+      <div class="bignum">${score}<span>/${total}</span></div>
+      <div class="grade ${gradeClass}">${gradeText} &middot; ${pct}% Model Accuracy</div>
+      <div class="scoreboard">
+        ${bySession.map(b=>`
+          <div class="scoretile">
+            <div class="n">${b.correct}/${b.tot}</div>
+            <div class="l">${b.label}</div>
+          </div>`).join('')}
+      </div>
+      <button class="primary" id="restartBtn">Restart Quiz</button>
+    </div>
+  `;
+  renderPipeline();
+  document.getElementById('restartBtn').addEventListener('click', ()=>{
+    current = 0; score = 0; answered = new Array(QUESTIONS.length).fill(null);
+    renderStart();
+  });
+}
+
+document.addEventListener('keydown', (e)=>{
+  if(!started) return;
+  if(app.querySelector('.center-card')) return;
+  if(['1','2','3','4'].includes(e.key)){
+    const i = parseInt(e.key,10)-1;
+    if(i < QUESTIONS[current].o.length) selectOption(i);
+  } else if(e.key === 'Enter'){
+    if(answered[current]!==null) goNext();
+  }
+});
+
+renderStart();
+</script>
+</body>
+</html>

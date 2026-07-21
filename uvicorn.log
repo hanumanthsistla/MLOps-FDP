@@ -1,0 +1,31 @@
+INFO:     Started server process [45999]
+INFO:     Waiting for application startup.
+INFO:     Application startup complete.
+INFO:     Uvicorn running on http://0.0.0.0:8000 (Press CTRL+C to quit)
+INFO:     10.2.0.153:38626 - "GET / HTTP/1.1" 200 OK
+INFO:     10.2.0.153:38626 - "GET /static/styles.css HTTP/1.1" 200 OK
+INFO:     10.2.0.153:38638 - "GET /static/script.js HTTP/1.1" 200 OK
+INFO:     10.2.0.153:38638 - "GET /favicon.ico HTTP/1.1" 404 Not Found
+INFO:     127.0.0.1:57100 - "GET /docs HTTP/1.1" 200 OK
+INFO:     127.0.0.1:57100 - "GET /openapi.json HTTP/1.1" 200 OK
+INFO:     10.2.0.153:48724 - "GET /docs HTTP/1.1" 200 OK
+INFO:     10.2.0.153:48724 - "GET /openapi.json HTTP/1.1" 200 OK
+INFO:     10.2.0.153:48738 - "GET /docs HTTP/1.1" 200 OK
+INFO:     10.2.0.153:48738 - "GET /openapi.json HTTP/1.1" 200 OK
+INFO:     10.2.0.153:50488 - "GET /docs HTTP/1.1" 200 OK
+INFO:     10.2.0.153:50488 - "GET /openapi.json HTTP/1.1" 200 OK
+INFO:     10.2.0.153:50488 - "GET /docs HTTP/1.1" 200 OK
+INFO:     10.2.0.153:50488 - "GET /openapi.json HTTP/1.1" 200 OK
+INFO:     10.2.0.153:50488 - "GET /docs HTTP/1.1" 200 OK
+INFO:     10.2.0.153:50488 - "GET /openapi.json HTTP/1.1" 200 OK
+INFO:     10.2.0.153:50488 - "GET /docs HTTP/1.1" 200 OK
+INFO:     10.2.0.153:50488 - "GET /docs HTTP/1.1" 200 OK
+INFO:     10.2.0.153:50488 - "GET /openapi.json HTTP/1.1" 200 OK
+INFO:     10.2.0.153:50488 - "GET /openapi.json HTTP/1.1" 200 OK
+INFO:     10.2.0.153:38142 - "GET / HTTP/1.1" 200 OK
+INFO:     10.2.0.153:55204 - "GET /docs HTTP/1.1" 200 OK
+INFO:     10.2.0.153:55204 - "GET /openapi.json HTTP/1.1" 200 OK
+INFO:     Shutting down
+INFO:     Waiting for application shutdown.
+INFO:     Application shutdown complete.
+INFO:     Finished server process [45999]

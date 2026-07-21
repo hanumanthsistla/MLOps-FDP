@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MLOps Fraud Detection Demo</title>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="/static/styles.css">
+</head>
+<body>
+    <div class="background-orbs">
+        <div class="orb orb-1"></div>
+        <div class="orb orb-2"></div>
+        <div class="orb orb-3"></div>
+    </div>
+    
+    <div class="container">
+        <header style="position: relative;">
+            <h1>MLOps Fraud Demo</h1>
+            <p>End-to-end pipeline demonstrating data generation, model training, and drift monitoring.</p>
+            <a href="/quiz" target="_blank" style="position: absolute; top: 0; right: 0; padding: 10px 20px; background: var(--primary); color: white; text-decoration: none; border-radius: 8px; font-weight: 600; transition: all 0.3s ease; box-shadow: 0 4px 6px rgba(0,0,0,0.3);">Take Quiz</a>
+        </header>
+
+        <main class="dashboard">
+            <div class="glass-panel controls">
+                <h2>Pipeline Stages</h2>
+                <div class="stage-container">
+                    <button class="stage-btn" id="btn-generate" onclick="runStage('generate')">
+                        <span class="btn-text">1. Generate Data</span>
+                        <div class="loader" id="loader-generate"></div>
+                    </button>
+                    
+                    <button class="stage-btn" id="btn-train" onclick="runStage('train')">
+                        <span class="btn-text">2. Train Model</span>
+                        <div class="loader" id="loader-train"></div>
+                    </button>
+                    
+                    <button class="stage-btn" id="btn-simulate" onclick="runStage('simulate')">
+                        <span class="btn-text">3. Simulate Traffic</span>
+                        <div class="loader" id="loader-simulate"></div>
+                    </button>
+                    
+                    <button class="stage-btn" id="btn-simulate-drift" onclick="runStage('simulate-drift')">
+                        <span class="btn-text">4. Simulate Drift</span>
+                        <div class="loader" id="loader-simulate-drift"></div>
+                    </button>
+                    
+                    <button class="stage-btn" id="btn-monitor" onclick="runStage('monitor')">
+                        <span class="btn-text">5. Monitor Drift</span>
+                        <div class="loader" id="loader-monitor"></div>
+                    </button>
+                    
+                    <button class="stage-btn" id="btn-results" onclick="runStage('results')">
+                        <span class="btn-text">6. View Results</span>
+                        <div class="loader" id="loader-results"></div>
+                    </button>
+
+                    <button class="stage-btn" id="btn-visualize" onclick="runStage('visualizations')">
+                        <span class="btn-text">7. Visualizations</span>
+                        <div class="loader" id="loader-visualizations"></div>
+                    </button>
+                </div>
+            </div>
+
+            <div class="glass-panel results-panel">
+                <h2>Terminal Output</h2>
+                <div class="terminal" id="terminal-output">
+                    <p class="sys-msg">System ready. Awaiting command...</p>
+                </div>
+            </div>
+            
+            <div class="glass-panel tabular-panel" id="tabular-results" style="display: none; grid-column: 1 / -1; overflow-x: auto; margin-top: 2rem;">
+                <h2>Affected Records (Data Drift Samples)</h2>
+                <table id="results-table" style="width: 100%; border-collapse: collapse; text-align: left; color: white;">
+                    <thead></thead>
+                    <tbody></tbody>
+                </table>
+            </div>
+
+            <div class="glass-panel image-panel" id="drift-visualization" style="display: none; margin-top: 2rem;">
+                <h2>Data & Model Drift Visualizations</h2>
+                <img id="drift-img" src="" alt="Data Drift Comparison">
+            </div>
+        </main>
+    </div>
+
+    <script src="/static/script.js"></script>
+</body>
+</html>
